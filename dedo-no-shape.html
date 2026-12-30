@@ -1,7 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dedo no Shape — Tutoriais de Fingerboard</title>
-<meta name="claude:search" content="Site de tutoriais de fingerboard (skate de dedo) com vídeos de manobras. Dá para filtrar por nível, anexar vídeos, marcar manobras já dominadas, sortear desafios e jogar S.K.A.T.E. em dupla, liberar emotes ao assistir os vídeos. Visual preto e azul.">
 <style>
 :root{--bg:#000;--card:#0d1220;--tx:#eef3ff;--mu:#8d9ac0;--ac:#2f7bff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
@@ -15,46 +14,39 @@ button{cursor:pointer}button.on{background:var(--ac);color:var(--bg);border-colo
 .big{font-size:3rem;margin:0}.letters{font-size:2rem;letter-spacing:.2em;color:var(--ac);min-height:1.5em}
 </style></head><body><main>
 <h1>Dedo no <span>Shape</span></h1><p>Aprenda manobras de fingerboard, assista aos tutoriais e marque o que você já manda.</p>
-<nav class="row"><button data-t="man" class="on">Manobras</button><button data-t="game">S.K.A.T.E. em dupla</button><button data-t="shop">Emotes</button><b id="wallet" style="margin-left:auto;align-self:center"></b></nav>
+<nav class="row"><button data-t="man" class="on">Manobras</button><button data-t="game">S.K.A.T.E. em dupla</button><button data-t="shop">Emotes</button><b id="wallet" style="margin-left:auto;align-self:center"></b><button id="edit">✏️ Editar</button></nav>
+<section id="ed" hidden class="box"><h3>Editar manobras</h3><form id="f" onsubmit="return false"><input id="repo" placeholder="usuario/repositorio" aria-label="Repositório"><input id="token" type="password" placeholder="Token do GitHub" aria-label="Token do GitHub"><select id="which" aria-label="Manobra"></select><input id="name" placeholder="Nome"><select id="level" aria-label="Nível"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select><textarea id="tip" placeholder="Dica"></textarea><input id="video" placeholder="Link https:// do vídeo (ou envie um arquivo)"><input type="file" id="file" accept="video/*" aria-label="Arquivo de vídeo"><button id="ok" type="button">Salvar no GitHub</button><button id="del" type="button">Remover manobra</button><div id="st" role="status"></div></form></section>
 <section id="man"><b id="prog"></b><div id="msg" role="status"></div>
 <div class="row" id="filters"></div><div class="grid" id="list"></div>
-<section id="admin" hidden><h2>Anexar tutorial</h2><form id="f">
-<select id="which" aria-label="Manobra"></select>
-<input id="name" placeholder="Nome da manobra nova">
-<select id="level" aria-label="Nível"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select>
-<textarea id="tip" placeholder="Dica (opcional)"></textarea>
-<label>Vídeo (até 32 MB) <input type="file" id="file" accept="video/*"></label>
-<input id="link" type="url" placeholder="ou link do YouTube/TikTok (https://…)">
-<button>Salvar</button><div id="st" role="status"></div></form><p><button type="button" id="restore">Restaurar tutoriais originais</button></p></section></section>
+</section>
 <section id="game" hidden><div class="box"><p>Quem começa escolhe uma manobra e tenta. Se acertar, o outro precisa copiar; se errar a cópia, ganha uma letra. Quem completar SKATE perde.</p>
 <div class="row"><input id="p0" placeholder="Jogador 1" aria-label="Jogador 1"><input id="p1" placeholder="Jogador 2" aria-label="Jogador 2"></div>
 <div class="grid"><div class="card"><h3 id="n0"></h3><div class="letters" id="l0"></div></div><div class="card"><h3 id="n1"></h3><div class="letters" id="l1"></div></div></div>
 <h3 id="turn" role="status"></h3><div class="row"><button id="hit">✓ Acertou</button><button id="fail">✗ Errou</button><button id="rand">🎲 Sugerir manobra</button><button id="reset">Novo jogo</button></div><div id="sug"></div></div></section>
 <section id="shop" hidden><p>Cada tutorial concluído conta. Assista mais vídeos para liberar novos emotes.</p><p class="big" id="me"></p><div class="grid" id="skins"></div></section>
 </main><script>
-const base=[["ollie","Ollie","Iniciante","Dedo do meio no tail e indicador no meio do shape. Bata o tail e deslize o indicador até o nose."],
-["shove","Pop Shove-it","Iniciante","Bata o tail empurrando para trás, tire um pouco os dedos e pegue após o giro de 180°."],
-["manual","Manual","Iniciante","Equilibre nas rodas de trás sem encostar o tail no chão."],
-["5050","50-50 Grind","Iniciante","Dê um ollie e encaixe os dois trucks no corrimão ou na borda."],
-["kick","Kickflip","Intermediário","Como o ollie, mas no fim raspe o indicador para fora, pelo lado do calcanhar."],
-["heel","Heelflip","Intermediário","Como o ollie, mas raspe o indicador para fora, pelo lado da ponta do pé."],
-["board","Boardslide","Intermediário","Ollie, gire 90° e deslize com o meio do shape no corrimão."],
-["tre","360 Flip","Avançado","Junte o giro de 360° do tail com o flick do kickflip."]];
+let MANOBRAS = [
+["Ollie", "Iniciante", "Dedo do meio no tail e indicador no meio do shape. Bata o tail e deslize o indicador até o nose.", ""],
+["Pop Shove-it", "Iniciante", "Bata o tail empurrando para trás, tire um pouco os dedos e pegue após o giro de 180°.", ""],
+["Manual", "Iniciante", "Equilibre nas rodas de trás sem encostar o tail no chão.", ""],
+["50-50 Grind", "Iniciante", "Dê um ollie e encaixe os dois trucks no corrimão ou na borda.", ""],
+["Kickflip", "Intermediário", "Como o ollie, mas no fim raspe o indicador para fora, pelo lado do calcanhar.", ""],
+["Heelflip", "Intermediário", "Como o ollie, mas raspe o indicador para fora, pelo lado da ponta do pé.", ""],
+["Boardslide", "Intermediário", "Ollie, gire 90° e deslize com o meio do shape no corrimão.", ""],
+["360 Flip", "Avançado", "Junte o giro de 360° do tail com o flick do kickflip.", ""],
+];
 const $=i=>document.getElementById(i),el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-const urls={};let saved={},done=load("done",[]),miss=load("miss",0),filter="Todas",db,assets;
-const all=()=>{const m={};base.forEach(([id,name,level,tip])=>m[id]={name,level,tip});for(const k in saved)m[k]={...m[k],...saved[k]};return Object.entries(m).filter(([,o])=>!o.hidden)};
+let done=load("done",[]),filter="Todas";
+const all=()=>MANOBRAS.map(([name,level,tip,v=""])=>[name,{name,level,tip,link:v.startsWith("https://")?v:"",video:v.startsWith("https://")?"":v}]);
 function render(){const list=$("list");list.replaceChildren();const t=all();
 for(const [id,o] of t){if(filter!=="Todas"&&o.level!==filter)continue;const c=el("article");c.className="card";c.append(el("h3",o.name),el("small",o.level),el("p",o.tip||""));
-if(o.video){const v=el("video");v.controls=true;v.preload="metadata";v.playsInline=true;v.src=urls[o.video]||"";v.onended=()=>{let t=0;for(let k=0;k<v.played.length;k++)t+=v.played.end(k)-v.played.start(k);if(t>=v.duration*.9)reward(id);else $("msg").textContent="Assista o vídeo inteiro, sem pular, para contar."};c.append(v)}
-if(o.link&&o.link.startsWith("https://")){const a=el("a","▶ Ver vídeo no link");a.href=o.link;a.target="_blank";a.rel="noopener";c.append(el("p"),a);if(!o.video&&!seen.includes(id)){const k=el("button","Concluí o vídeo");k.disabled=true;a.onclick=()=>setTimeout(()=>k.disabled=false,20000);k.onclick=()=>reward(id);c.append(el("p"),k)}}
+if(o.video){const v=el("video");v.controls=true;v.preload="metadata";v.playsInline=true;v.src=o.video;v.onended=()=>{let t=0;for(let k=0;k<v.played.length;k++)t+=v.played.end(k)-v.played.start(k);if(t>=v.duration*.9)reward(id);else $("msg").textContent="Assista o vídeo inteiro, sem pular, para contar."};c.append(v)}
+if(o.link){const a=el("a","▶ Ver vídeo no link");a.href=o.link;a.target="_blank";a.rel="noopener";c.append(el("p"),a);if(!seen.includes(id)){const k=el("button","Concluí o vídeo");k.disabled=true;a.onclick=()=>setTimeout(()=>k.disabled=false,20000);k.onclick=()=>reward(id);c.append(el("p"),k)}}
 if(!o.video&&!o.link)c.append(el("small"," · sem vídeo ainda"));
-if(assets&&(o.video||o.link)){const x=el("button","🗑 Remover vídeo");let sure=false;x.onclick=async()=>{if(!sure){sure=true;x.textContent="Toque de novo para remover";return}x.disabled=true;try{const d={...saved[id]},old=d.video;delete d.video;d.link="";await db.doc("tricks/"+id).set(d);saved[id]=d;render();$("msg").textContent="Vídeo removido.";if(old)await assets.delete(old)}catch(err){x.disabled=false;$("msg").textContent="Erro ao remover: "+err.message}};const q=el("p");q.append(x);c.append(q)}
-if(assets){const y=el("button","✖ Remover tutorial");let ok=false;y.onclick=async()=>{if(!ok){ok=true;y.textContent="Toque de novo para remover";return}y.disabled=true;try{const old=saved[id]?.video,d={hidden:true};await db.doc("tricks/"+id).set(d);saved[id]=d;render();$("msg").textContent="Tutorial removido.";if(old)await assets.delete(old)}catch(err){y.disabled=false;$("msg").textContent="Erro ao remover: "+err.message}};const z=el("p");z.append(y);c.append(z)}
 const b=el("button",done.includes(id)?"✓ Já mando":"Marcar como aprendida");if(done.includes(id))b.className="on";
 b.onclick=()=>{done=done.includes(id)?done.filter(x=>x!==id):[...done,id];save("done",done);render()};const r=el("div");r.className="row";r.append(b);c.append(r);list.append(c)}
 $("prog").textContent=`Seu progresso: ${t.filter(([i])=>done.includes(i)).length} de ${t.length} manobras`;
-const w=$("which"),cur=w.value;w.replaceChildren(new Option("➕ Manobra nova",""),...t.map(([i,o])=>new Option(o.name,i)));w.value=cur;
 $("filters").replaceChildren(...["Todas","Iniciante","Intermediário","Avançado"].map(n=>{const b=el("button",n);if(n===filter)b.className="on";b.onclick=()=>{filter=n;render()};return b}))}
 let seen=load("seen",[]),skin=load("skin","🙂");
 const skins=[["🙂","Novato",0],["😎","Estiloso",1],["🤖","Robô",2],["👽","Alien",3],["🥷","Ninja",4],["🧟","Zumbi",5],["🦖","Dino",6],["🐉","Dragão",8]];
@@ -70,20 +62,32 @@ for(const i of[0,1])$("p"+i).onchange=e=>{g.n[i]=e.target.value.trim();game()};
 $("reset").onclick=()=>{g={l:[0,0],s:0,copy:false,n:g.n};$("sug").textContent="";game()};
 $("rand").onclick=()=>{const t=all();$("sug").textContent=t.length?"Sugestão: "+t[Math.random()*t.length|0][1].name:"Nenhuma manobra cadastrada."};
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>document.querySelectorAll("[data-t]").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.t).hidden=x!==b}));
-$("restore").onclick=async()=>{try{for(const[id]of base)if(saved[id]?.hidden){await db.doc("tricks/"+id).delete();delete saved[id]}render();$("msg").textContent="Tutoriais originais restaurados."}catch(err){$("msg").textContent="Erro: "+err.message}};
-$("which").onchange=()=>{const o=Object.fromEntries(all())[$("which").value];$("name").value=o?o.name:"";$("level").value=o?o.level:"Iniciante";$("tip").value=o?.tip||"";$("link").value=o?.link||""};
-$("f").onsubmit=async e=>{e.preventDefault();const st=$("st"),id=$("which").value||"m"+Date.now(),name=$("name").value.trim(),file=$("file").files[0],link=$("link").value.trim();
-if(!name)return st.textContent="Dê um nome à manobra.";if(link&&!link.startsWith("https://"))return st.textContent="O link precisa começar com https://";
-if(file&&file.size>32*1024*1024)return st.textContent="Vídeo maior que 32 MB. Corte ou comprima.";
-try{st.textContent="Enviando…";const d={...saved[id],name,level:$("level").value,tip:$("tip").value,link};if(file)d.video=(await assets.upload(file)).id;
-await db.doc("tricks/"+id).set(d);saved[id]=d;e.target.reset();st.textContent="Salvo!";render()}catch(x){st.textContent="Não salvou: "+x.message}};
-render();game();shop();
-(async()=>{try{
-const idb=await new Promise((ok,no)=>{const q=indexedDB.open("dedo-no-shape",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-const run=(mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction("kv",mode),r=fn(t.objectStore("kv"));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
-const keys=await run("readonly",k=>k.getAllKeys()),vals=await run("readonly",k=>k.getAll());
-keys.forEach((k,n)=>{if(k.startsWith("v:"))urls[k.slice(2)]=URL.createObjectURL(vals[n]);else saved[k.slice(2)]=vals[n]});
-db={doc:p=>{const k="t:"+p.split("/")[1];return{set:d=>run("readwrite",x=>x.put(d,k)),delete:()=>run("readwrite",x=>x.delete(k))}}};
-assets={upload:async f=>{const id="f"+Date.now();await run("readwrite",x=>x.put(f,"v:"+id));urls[id]=URL.createObjectURL(f);return{id}},delete:async id=>{await run("readwrite",x=>x.delete("v:"+id));delete urls[id]}};
-$("admin").hidden=false;render()}catch(e){$("msg").textContent="Este navegador não permite salvar vídeos."}})();
+game();shop();render();
+const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k)||"";sessionStorage.setItem(k,v)}catch{return""}};
+const user=location.hostname.endsWith(".github.io")?location.hostname.split(".")[0]:"";
+$("repo").value=load("repo",user?user+"/"+(location.pathname.split("/")[1]||user+".github.io"):"");$("token").value=ss("token");
+function options(){$("which").replaceChildren(new Option("➕ Manobra nova",""),...MANOBRAS.map(m=>new Option(m[0],m[0])));for(const i of["name","tip","video","file"])$(i).value=""}
+$("edit").onclick=()=>{$("ed").hidden=!$("ed").hidden;options()};
+$("which").onchange=()=>{const m=MANOBRAS.find(x=>x[0]===$("which").value)||["","Iniciante","",""];[$("name").value,$("level").value,$("tip").value,$("video").value]=m};
+async function gh(path,body){const r=await fetch(`https://api.github.com/repos/${$("repo").value.trim()}/contents/${path}`,{method:body?"PUT":"GET",cache:"no-store",headers:{Authorization:"Bearer "+$("token").value.trim(),Accept:"application/vnd.github+json"},body:body&&JSON.stringify(body)});if(r.status===404&&!body)return null;if(!r.ok)throw Error(r.status===401?"Token inválido ou vencido.":"O GitHub recusou ("+r.status+"). Confira o repositório e a permissão do token.");return r.json()}
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(blob)});
+const decode=c=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\n/g,"")),x=>x.charCodeAt(0))));
+async function commit(remove){const old=$("which").value,name=$("name").value.trim(),file=$("file").files[0],st=$("st");
+if(!$("repo").value||!$("token").value)return st.textContent="Preencha o repositório e o token.";
+if(remove?!old:!name)return st.textContent=remove?"Escolha a manobra para remover.":"Dê um nome à manobra.";
+if(file&&file.size>25*1024*1024)return st.textContent="O vídeo passa de 25 MB.";
+$("ok").disabled=$("del").disabled=true;st.textContent="Salvando…";
+try{ss("token",$("token").value.trim());save("repo",$("repo").value.trim());
+const cur=await gh("manobras.json");let list=cur?decode(cur.content):[...MANOBRAS];
+if(!remove&&name!==old&&list.some(m=>m[0]===name))throw Error("Já existe uma manobra com esse nome.");
+let video=$("video").value.trim();
+if(!remove&&file){video="video-"+Date.now()+"."+(file.name.split(".").pop()||"mp4").replace(/\W/g,"");await gh(video,{message:"Envia vídeo",content:await b64(file)})}
+const i=list.findIndex(m=>m[0]===old),item=[name,$("level").value,$("tip").value,video];
+if(remove){if(i>=0)list.splice(i,1)}else if(i>=0)list[i]=item;else list.push(item);
+await gh("manobras.json",{message:"Atualiza manobras",sha:cur?.sha,content:await b64(new Blob([JSON.stringify(list,null,1)]))});
+MANOBRAS=list;render();options();st.textContent="Salvo! Os visitantes veem em alguns minutos."}catch(e){st.textContent=e.message}
+$("ok").disabled=$("del").disabled=false}
+$("ok").onclick=()=>commit(false);
+let sure="";$("del").onclick=()=>{if(sure!==$("which").value){sure=$("which").value;return $("st").textContent="Toque de novo em Remover para confirmar."}sure="";commit(true)};
+fetch("manobras.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d){MANOBRAS=d;render()}}).catch(()=>{});
 </script></body></html>
